@@ -18,6 +18,9 @@ from typing import List, Optional, Tuple
 _ORANGE = "\033[38;2;255;165;0m"
 _RESET = "\033[0m"
 
+# Visible columns of a bar line besides the label and the slots (see _compute_slots).
+_LINE_OVERHEAD = 14
+
 
 # ---------------------------------------------------------------------------
 # Low-level rendering helpers
@@ -75,7 +78,7 @@ def _compute_slots(terminal_cols: int, label_width: int) -> int:
         = label_width + 1 + 5 + 1 + 1 + slots*2 + 1 + 1 + 4
         = label_width + 14 + slots*2
     """
-    overhead = label_width + 14
+    overhead = label_width + _LINE_OVERHEAD
     slots = (terminal_cols - overhead) // 2
     return max(5, min(20, slots))
 
@@ -216,6 +219,11 @@ class MultiPacmanProgress:
             cols = 80
 
         slots = _compute_slots(cols, label_width)
+        # A line as wide as the terminal wraps, a wrapped bar takes two rows,
+        # and the cursor-up below then lands on the wrong line: shorten the
+        # labels instead. One column stays free, as some terminals wrap on
+        # the last column already.
+        label_width = max(0, min(label_width, cols - 1 - _LINE_OVERHEAD - slots * 2))
         w = self.stream.write
         n = len(snapshot)
 
