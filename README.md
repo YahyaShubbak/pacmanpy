@@ -17,10 +17,9 @@ with `ILoveCandy` enabled. Several bars can run at once.
 ## Install
 
 ```bash
-pip install "pacman-prog-bar @ git+https://github.com/YahyaShubbak/pacmanpy.git"
+pip install pacman-prog-bar
 ```
 
-Pin a commit (`...pacmanpy.git@<sha>`) when another project depends on it.
 Needs Python 3.8 or newer and [rich](https://github.com/Textualize/rich),
 which pip installs along with it.
 
@@ -77,5 +76,5 @@ A `total` of `None` means unknown: the bar then shows `?%`.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Not affiliated with pacman; the look is
+MIT, see [LICENSE](https://github.com/YahyaShubbak/pacmanpy/blob/main/LICENSE). Not affiliated with pacman; the look is
 reimplemented, no pacman code is used.
