@@ -1,4 +1,4 @@
-"""Demo: three parallel Pac-Man progress bars (EndeavourOS / Arch pacman style).
+"""Demo: a fake system update in the style of EndeavourOS / Arch pacman.
 
 Run:
     python demo.py
@@ -7,50 +7,50 @@ Disable colours:
     NO_COLOR=1 python demo.py
 """
 
+import random
 import threading
 import time
 
 from pacman_prog_bar import MultiPacmanProgress
 
+MIB = 1024 * 1024
 
-def _worker(mp: MultiPacmanProgress, bar_id: int, total: int, duration: float) -> None:
-    """Simulate work by linearly advancing a bar over *duration* seconds."""
-    interval = duration / total
-    for step in range(1, total + 1):
-        time.sleep(interval)
-        mp.update(bar_id, step)
+# (package, download size in bytes, simulated download time in seconds)
+PACKAGES = [
+    ("archlinux-keyring-20261201-1-any", 1.2 * MIB, 1.5),
+    ("linux-firmware-20261110-1-any", 310.0 * MIB, 6.0),
+    ("python-3.14.10-1-x86_64", 14.5 * MIB, 3.5),
+]
+
+
+def _download(mp: MultiPacmanProgress, bar: int, size: float, duration: float) -> None:
+    steps = int(duration * 25)
+    for _ in range(steps):
+        time.sleep(duration / steps * random.uniform(0.5, 1.5))
+        mp.advance(bar, size / steps)
+    mp.update(bar, size)
 
 
 def main() -> None:
-    # (label, total work units, simulated duration in seconds)
-    tasks = [
-        ("installing archlinux-keyring",  80,  4.0),
-        ("installing base-devel",         200,  7.0),
-        ("downloading linux-firmware",    500, 11.0),
-    ]
+    print(":: Retrieving packages...")
+    with MultiPacmanProgress(layout="download") as mp:
+        threads = [
+            threading.Thread(target=_download, args=(mp, mp.add_bar(name, size), size, duration))
+            for name, size, duration in PACKAGES
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
 
-    mp = MultiPacmanProgress(refresh_hz=20, mouth_hz=4)
-
-    # Register all bars before starting so labels are aligned from the start.
-    bar_ids = [mp.add_bar(label, total) for label, total, _ in tasks]
-
-    mp.start()
-
-    threads = [
-        threading.Thread(
-            target=_worker,
-            args=(mp, bar_id, total, duration),
-            daemon=True,
-        )
-        for bar_id, (_, total, duration) in zip(bar_ids, tasks)
-    ]
-
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join()
-
-    mp.stop()
+    print(":: Processing package changes...")
+    with MultiPacmanProgress() as mp:
+        names = [name.rsplit("-", 3)[0] for name, _, _ in PACKAGES]
+        bars = [mp.add_bar(f"upgrading {name}", total=100) for name in names]
+        for bar in bars:
+            for _ in range(100):
+                time.sleep(0.015)
+                mp.advance(bar)
 
 
 if __name__ == "__main__":
